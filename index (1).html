@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcani · Pesca una carta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --nero:#0a0506; --cremisi:#8b0a1f; --cremisi-scuro:#3d0510;
+  --oro:#d4af37; --oro-chiaro:#f3dc8a; --oro-scuro:#8a6d1c;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--cremisi) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, var(--cremisi-scuro) 0%, transparent 60%),
+    var(--nero);
+  color:var(--oro-chiaro);
+  font-family:'IM Fell English',Georgia,serif;
+  display:flex;flex-direction:column;align-items:center;
+  padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
+  min-height:100%;
+}
+h1{
+  font-family:'Cinzel Decorative',Georgia,serif;font-weight:700;
+  font-size:clamp(1.5rem,6vw,2.4rem);text-align:center;letter-spacing:.06em;
+  background:linear-gradient(180deg,var(--oro-chiaro),var(--oro) 50%,var(--oro-scuro));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.ornamento{color:var(--oro);letter-spacing:.5em;margin:6px 0 18px;text-align:center;font-size:1rem}
+.scena{perspective:1200px;width:min(72vw,280px);aspect-ratio:2/3;margin:6px 0 20px}
+.carta{
+  position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transition:transform .9s cubic-bezier(.3,.7,.2,1);cursor:pointer;
+}
+.carta.girata{transform:rotateY(180deg)}
+.carta.mescola{animation:mescola .9s ease-in-out}
+@keyframes mescola{
+  0%{transform:translateX(0) rotate(0)}
+  20%{transform:translateX(-26px) rotate(-5deg)}
+  40%{transform:translateX(26px) rotate(5deg)}
+  60%{transform:translateX(-18px) rotate(-3deg)}
+  80%{transform:translateX(18px) rotate(3deg)}
+  100%{transform:translateX(0) rotate(0)}
+}
+.faccia{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:12px;border:3px solid var(--oro);
+  box-shadow:0 0 0 2px var(--nero),0 0 0 4px var(--oro-scuro),0 14px 40px rgba(0,0,0,.8),0 0 30px rgba(212,175,55,.25);
+  overflow:hidden;
+}
+.dorso{
+  background:
+    radial-gradient(circle at 50% 50%, var(--oro) 0 5%, transparent 6%),
+    repeating-conic-gradient(from 0deg at 50% 50%, var(--cremisi) 0 10deg, var(--cremisi-scuro) 10deg 20deg);
+  display:flex;align-items:center;justify-content:center;
+}
+.dorso::before{content:"";position:absolute;inset:10px;border:2px solid var(--oro);border-radius:6px}
+.dorso::after{
+  content:"✦";position:absolute;font-size:4rem;color:var(--oro);
+  text-shadow:0 0 18px rgba(212,175,55,.8);
+}
+.fronte{transform:rotateY(180deg);background:var(--nero)}
+.fronte img{width:100%;height:100%;object-fit:cover;display:block}
+.segnaposto{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;background:linear-gradient(160deg,var(--cremisi-scuro),var(--nero));
+  font-family:'Cinzel Decorative',serif;color:var(--oro);text-align:center;padding:16px;
+}
+.segnaposto b{font-size:3.4rem}
+.testo{text-align:center;min-height:5.5em;max-width:420px;opacity:0;transition:opacity .6s .5s}
+.testo.visibile{opacity:1}
+.nome{
+  font-family:'Cinzel Decorative',serif;font-size:1.35rem;color:var(--oro);margin-bottom:6px;
+}
+.parole{font-style:italic;font-size:1.05rem;line-height:1.4;color:var(--oro-chiaro)}
+button{
+  font-family:'Cinzel Decorative',serif;font-weight:700;font-size:1rem;letter-spacing:.08em;
+  color:var(--nero);padding:14px 34px;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,var(--oro-chiaro),var(--oro) 55%,var(--oro-scuro));
+  border:2px solid var(--oro-scuro);
+  box-shadow:0 0 0 2px var(--nero),0 0 0 3px var(--oro),0 8px 24px rgba(0,0,0,.6);
+  margin-top:14px;
+}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:wait}
+@media (prefers-reduced-motion:reduce){.carta,.testo{transition:none}.carta.mescola{animation:none}}
+</style>
+</head>
+<body>
+<h1>Gli Arcani</h1>
+<div class="ornamento">✦ ❖ ✦</div>
+
+<div class="scena">
+  <div class="carta" id="carta" role="img" aria-label="Carta pescata">
+    <div class="faccia dorso"></div>
+    <div class="faccia fronte" id="fronte"></div>
+  </div>
+</div>
+
+<div class="testo" id="testo">
+  <div class="nome" id="nome"></div>
+  <div class="parole" id="parole"></div>
+</div>
+
+<button id="pesca">Pesca una carta</button>
+
+<script>
+/* ===== DA MODIFICARE =====
+   Le immagini stanno nella cartella carte/ e si chiamano 00.jpg ... 21.jpg
+   (cambia ESTENSIONE se usi .webp o .png).
+   Nomi e parole chiave sono segnaposto: riscrivili come vuoi. */
+const CARTE_DIR = 'carte/';
+const ESTENSIONE = 'jpg';
+const ARCANI = [
+  ['Il Matto','Inizio, libertà, salto nel vuoto'],
+  ['Il Mago','Volontà, abilità, iniziativa'],
+  ['La Papessa','Intuizione, silenzio, conoscenza nascosta'],
+  ['L\'Imperatrice','Abbondanza, creatività, cura'],
+  ['L\'Imperatore','Struttura, autorità, stabilità'],
+  ['Il Papa','Tradizione, insegnamento, guida'],
+  ['Gli Amanti','Scelta, legame, allineamento'],
+  ['Il Carro','Direzione, vittoria, controllo'],
+  ['La Giustizia','Equilibrio, verità, conseguenze'],
+  ['L\'Eremita','Ricerca interiore, prudenza, solitudine'],
+  ['La Ruota della Fortuna','Cicli, svolta, destino'],
+  ['La Forza','Coraggio, dominio di sé, pazienza'],
+  ['L\'Appeso','Sospensione, cambio di prospettiva, resa'],
+  ['La Morte','Fine, trasformazione, taglio netto'],
+  ['La Temperanza','Misura, fusione, guarigione'],
+  ['Il Diavolo','Vincoli, desiderio, ombra'],
+  ['La Torre','Crollo, rivelazione, rottura'],
+  ['La Stella','Speranza, rinnovamento, chiarezza'],
+  ['La Luna','Illusione, inconscio, incertezza'],
+  ['Il Sole','Gioia, vitalità, successo'],
+  ['Il Giudizio','Risveglio, resa dei conti, chiamata'],
+  ['Il Mondo','Compimento, integrazione, chiusura del ciclo']
+];
+/* ========================= */
+
+const carta = document.getElementById('carta');
+const fronte = document.getElementById('fronte');
+const testo = document.getElementById('testo');
+const nome = document.getElementById('nome');
+const parole = document.getElementById('parole');
+const btn = document.getElementById('pesca');
+let ultima = -1;
+
+const romano = n => ['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'][n];
+
+function mostra(i){
+  const num = String(i).padStart(2,'0');
+  fronte.innerHTML = '';
+  const img = new Image();
+  img.alt = ARCANI[i][0];
+  img.onerror = () => {
+    fronte.innerHTML = '<div class="segnaposto"><b>'+romano(i)+'</b><span>'+ARCANI[i][0]+'</span></div>';
+  };
+  img.src = CARTE_DIR + num + '.' + ESTENSIONE;
+  fronte.appendChild(img);
+  nome.textContent = romano(i) + ' · ' + ARCANI[i][0];
+  parole.textContent = ARCANI[i][1];
+  carta.setAttribute('aria-label', ARCANI[i][0]);
+}
+
+function pesca(){
+  btn.disabled = true;
+  testo.classList.remove('visibile');
+  const era = carta.classList.contains('girata');
+  carta.classList.remove('girata');
+  setTimeout(() => {
+    carta.classList.add('mescola');
+    let i;
+    do { i = Math.floor(Math.random()*ARCANI.length); } while (i === ultima);
+    ultima = i;
+    mostra(i);
+    setTimeout(() => {
+      carta.classList.remove('mescola');
+      carta.classList.add('girata');
+      testo.classList.add('visibile');
+      btn.textContent = 'Pesca ancora';
+      btn.disabled = false;
+    }, 950);
+  }, era ? 700 : 50);
+}
+
+btn.addEventListener('click', pesca);
+carta.addEventListener('click', () => { if(!btn.disabled) pesca(); });
+</script>
+</body>
+</html>
