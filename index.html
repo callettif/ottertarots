@@ -12,7 +12,7 @@
   --oro:#d4af37; --oro-chiaro:#f3dc8a; --oro-scuro:#8a6d1c;
 }
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
+html{min-height:100%}
 body{
   background:
     radial-gradient(ellipse at 50% 0%, var(--cremisi) 0%, transparent 55%),
@@ -22,7 +22,8 @@ body{
   font-family:'IM Fell English',Georgia,serif;
   display:flex;flex-direction:column;align-items:center;
   padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
-  min-height:100%;
+  min-height:100vh;
+  background-attachment:fixed;
 }
 h1{
   font-family:'Cinzel Decorative',Georgia,serif;font-weight:700;
@@ -31,7 +32,7 @@ h1{
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .ornamento{color:var(--oro);letter-spacing:.5em;margin:6px 0 18px;text-align:center;font-size:1rem}
-.scena{perspective:1200px;width:min(72vw,280px);aspect-ratio:2/3;margin:6px 0 20px}
+.scena{flex-shrink:0;perspective:1200px;width:min(72vw,280px);aspect-ratio:2/3;margin:6px 0 20px}
 .carta{
   position:relative;width:100%;height:100%;transform-style:preserve-3d;
   transition:transform .9s cubic-bezier(.3,.7,.2,1);cursor:pointer;
@@ -77,6 +78,10 @@ h1{
   font-family:'Cinzel Decorative',serif;font-size:1.35rem;color:var(--oro);margin-bottom:6px;
 }
 .parole{font-style:italic;font-size:1.05rem;line-height:1.4;color:var(--oro-chiaro)}
+ .lettura{display:none;margin:18px auto 4px;padding-top:16px;border-top:1px solid var(--oro-scuro);font-size:1.08rem;line-height:1.55;color:#f3e4c4}
+.testo.visibile .lettura{display:block}
+.domanda-titolo{font-family:'Cinzel Decorative',serif;color:var(--oro);font-size:.78rem;letter-spacing:.07em;margin:20px 0 8px}
+.domanda{font-style:italic;color:var(--oro-chiaro);font-size:1.1rem}
 button{
   font-family:'Cinzel Decorative',serif;font-weight:700;font-size:1rem;letter-spacing:.08em;
   color:var(--nero);padding:14px 34px;border-radius:999px;cursor:pointer;
@@ -104,38 +109,43 @@ button:disabled{opacity:.6;cursor:wait}
 <div class="testo" id="testo">
   <div class="nome" id="nome"></div>
   <div class="parole" id="parole"></div>
+  <div class="lettura">
+    <p id="messaggio"></p>
+    <h2 class="domanda-titolo">Interroga te stesso</h2>
+    <p class="domanda" id="domanda"></p>
+  </div>
 </div>
 
 <button id="pesca">Pesca una carta</button>
 
 <script>
 /* ===== DA MODIFICARE =====
-   Ogni riga: [nome, parole chiave, nome esatto del file immagine].
-   Nomi e parole chiave sono segnaposto: riscrivili come vuoi. */
+   Ogni riga: [nome, parole chiave, nome esatto del file immagine, messaggio, domanda].
+   Contenuti introspettivi originali. */
 const CARTE_DIR = '';
 const ARCANI = [
-  ['Il Matto','Inizio, libertà, salto nel vuoto','Il Matto_ Libertà Dorata-1.png'],
-  ['Il Mago','Volontà, abilità, iniziativa','Il Mago_ Tarocchi Barocchi Incisi-2.png'],
-  ['La Papessa','Intuizione, silenzio, conoscenza nascosta','La Papessa barocca dalla luna dorata-3.png'],
-  ['L\'Imperatrice','Abbondanza, creatività, cura','L’Imperatore della Natura III-4.png'],
-  ['L\'Imperatore','Struttura, autorità, stabilità','L’Imperatore tra Montagne e Leoni-5.png'],
-  ['Il Papa','Tradizione, insegnamento, guida','Il Sommo Sacerdote Barocco-6.png'],
-  ['Gli Amanti','Scelta, legame, allineamento','Tarocchi barocchi_ gli amanti celesti-1.png'],
-  ['Il Carro','Direzione, vittoria, controllo','Il Carro del Trionfo Stellare-2.png'],
-  ['La Giustizia','Equilibrio, verità, conseguenze','La Giustizia Barocca del Guerriero-5.png'],
-  ['L\'Eremita','Ricerca interiore, prudenza, solitudine','Il Cammino del Forte Eremita-4.png'],
-  ['La Ruota della Fortuna','Cicli, svolta, destino','Ruota della Fortuna Barocca in Oro e Rosso-4.png'],
-  ['La Forza','Coraggio, dominio di sé, pazienza','Forza_ Uomo e Leone in Stile Tarot-3.png'],
-  ['L\'Appeso','Sospensione, cambio di prospettiva, resa','Il Tarocco dell’Appeso Barocco-6.png'],
-  ['La Morte','Fine, trasformazione, taglio netto','Tarocchi della Morte Barocca-1.png'],
-  ['La Temperanza','Misura, fusione, guarigione','Tarocchi della Temperanza barocca-2.png'],
-  ['Il Diavolo','Vincoli, desiderio, ombra','Carta dei Tarocchi_ Il Diavolo Torreggiante-1.png'],
-  ['La Torre','Crollo, rivelazione, rottura','La Torre_ Fulmini e Rovine-3.png'],
-  ['La Stella','Speranza, rinnovamento, chiarezza','Tarocco della Stella_ Acque Celesti-2.png'],
-  ['La Luna','Illusione, inconscio, incertezza','La Luna_ Sentiero dei Desideri-3.png'],
-  ['Il Sole','Gioia, vitalità, successo','Il Sole_ Leone e L’uomo Raggiante-2.png'],
-  ['Il Giudizio','Risveglio, resa dei conti, chiamata','Il Giudizio_ Tromba della Resurrezione-3.png'],
-  ['Il Mondo','Compimento, integrazione, chiusura del ciclo','Il Mondo_ Trionfo tra le Stelle-4.png']
+  ['Il Matto',"Libertà, possibilità, fiducia",'Il Matto_ Libertà Dorata-1.png',"Non ogni partenza richiede una destinazione già definita. Talvolta la libertà consiste nel concedersi di esplorare ciò che ancora non si conosce.","Che cosa inizieresti se non dovessi dimostrare a nessuno di avere ragione?"],
+  ['Il Mago',"Volontà, risorse, iniziativa",'Il Mago_ Tarocchi Barocchi Incisi-2.png',"Tra ciò che desideri e ciò che realizzi esiste lo spazio della tua azione. Riconosci gli strumenti che possiedi già, senza attendere condizioni perfette.","Quale risorsa che possiedi stai sottovalutando?"],
+  ['La Papessa',"Intuizione, silenzio, interiorità",'La Papessa barocca dalla luna dorata-3.png',"Non tutte le conoscenze emergono attraverso il ragionamento. Il silenzio può rendere udibile ciò che le aspettative altrui hanno coperto.","Quale verità interiore fatichi ad ascoltare?"],
+  ['L\'Imperatrice',"Abbondanza, creatività, cura",'L’Imperatore della Natura III-4.png',"Non tutto ciò che cresce nella tua vita richiede uno sforzo. Alcune cose hanno bisogno di spazio, nutrimento e fiducia. Concediti il diritto di ricevere, oltre che di dare.","Quale parte di te ha bisogno di essere nutrita anziché continuamente migliorata?"],
+  ['L\'Imperatore',"Struttura, responsabilità, autonomia",'L’Imperatore tra Montagne e Leoni-5.png',"Una struttura è utile quando sostiene la libertà, non quando la soffoca. L’autorità più solida nasce dalla capacità di assumersi la responsabilità delle proprie scelte.","Quale confine ti aiuterebbe a vivere con maggiore autonomia?"],
+  ['Il Papa',"Tradizione, trasmissione, discernimento",'Il Sommo Sacerdote Barocco-6.png',"Le idee che hai ereditato possono offrirti radici oppure diventare vincoli. Interrogare una tradizione significa scegliere consapevolmente che cosa custodire.","Quale convinzione hai ricevuto senza averla mai realmente esaminata?"],
+  ['Gli Amanti',"Desiderio, scelta, reciprocità",'Tarocchi barocchi_ gli amanti celesti-1.png',"Un legame autentico non richiede la rinuncia alla propria identità. Scegliere qualcuno significa anche riconoscere chi si desidera essere nella relazione.","Quale scelta affettiva rispecchierebbe meglio i tuoi valori e desideri?"],
+  ['Il Carro',"Direzione, determinazione, azione",'Il Carro del Trionfo Stellare-2.png',"Procedere non significa controllare ogni circostanza. La determinazione acquista senso quando sai distinguere la direzione che hai scelto da quella che altri si aspettano da te.","Verso quale meta stai investendo energie senza chiederti se sia ancora tua?"],
+  ['La Giustizia',"Equità, verità, responsabilità",'La Giustizia Barocca del Guerriero-5.png',"Essere coerenti con i propri valori richiede di riconoscere anche le conseguenze scomode delle proprie azioni. La giustizia non coincide sempre con ciò che ci conviene.","Quale decisione sarebbe più equa se considerassi anche il punto di vista altrui?"],
+  ['L\'Eremita',"Solitudine, ricerca, discernimento",'Il Cammino del Forte Eremita-4.png',"La solitudine scelta può diventare uno spazio di conoscenza. Allontanarsi temporaneamente dal rumore permette di distinguere i propri bisogni dalle richieste del mondo.","Che cosa emerge quando non devi rispondere alle aspettative di nessuno?"],
+  ['La Ruota della Fortuna',"Ciclicità, mutamento, adattamento",'Ruota della Fortuna Barocca in Oro e Rosso-4.png',"Non tutto ciò che accade dipende dalla tua volontà. Riconoscere il mutamento significa distinguere ciò su cui puoi agire da ciò a cui devi adattarti.","Quale cambiamento stai cercando inutilmente di controllare?"],
+  ['La Forza',"Coraggio, padronanza, gentilezza",'Forza_ Uomo e Leone in Stile Tarot-3.png',"La forza non consiste nel reprimere ogni impulso, ma nel saperlo riconoscere e orientare. Anche la vulnerabilità può essere una forma di coraggio.","In quale situazione potresti essere forte senza essere duro?"],
+  ['L\'Appeso',"Sospensione, prospettiva, accettazione",'Il Tarocco dell’Appeso Barocco-6.png',"Non ogni immobilità è una sconfitta. Rinunciare temporaneamente a una soluzione può consentirti di osservare il problema da una prospettiva diversa.","Che cosa vedresti diversamente se abbandonassi il tuo punto di vista abituale?"],
+  ['La Morte',"Congedo, trasformazione, rinascita",'Tarocchi della Morte Barocca-1.png',"Ogni trasformazione comporta la perdita di qualcosa, anche quando è desiderata. Lasciare andare una versione di sé può aprire spazio a possibilità prima impensabili.","Quale identità del passato continui a custodire pur non riconoscendoti più in essa?"],
+  ['La Temperanza',"Equilibrio, integrazione, misura",'Tarocchi della Temperanza barocca-2.png',"Non devi necessariamente scegliere tra parti apparentemente incompatibili di te. L’equilibrio può nascere dalla loro integrazione, anziché dalla rinuncia a una di esse.","Quali due aspetti della tua vita potrebbero finalmente dialogare?"],
+  ['Il Diavolo',"Desiderio, ombra, libertà",'Carta dei Tarocchi_ Il Diavolo Torreggiante-1.png',"Il desiderio non è di per sé una colpa. Conoscerlo significa distinguere ciò che scegli liberamente da ciò che esercita su di te un potere che non desideri.","Quale desiderio vorresti comprendere senza giudicarlo né subirlo?"],
+  ['La Torre',"Rottura, rivelazione, ricostruzione",'La Torre_ Fulmini e Rovine-3.png',"Il crollo di una certezza può essere doloroso senza essere privo di significato. Quando una struttura non regge più, diventa possibile interrogare le fondamenta su cui era costruita.","Quale certezza merita di essere messa in discussione?"],
+  ['La Stella',"Speranza, fiducia, rinnovamento",'Tarocco della Stella_ Acque Celesti-2.png',"La speranza non è la certezza che tutto andrà bene. È la disponibilità a riconoscere possibilità anche quando il futuro non offre garanzie.","A quale possibilità vorresti concedere nuovamente spazio?"],
+  ['La Luna',"Inconscio, ambiguità, immaginazione",'La Luna_ Sentiero dei Desideri-3.png',"Le emozioni possono illuminare aspetti della realtà oppure deformarne la percezione. Non occorre risolvere subito ogni ambiguità: puoi esplorarla senza scambiarla per certezza.","Quale paura potrebbe influenzare il modo in cui interpreti ciò che accade?"],
+  ['Il Sole',"Vitalità, autenticità, gioia",'Il Sole_ Leone e L’uomo Raggiante-2.png',"La gioia non deve essere giustificata attraverso l’utilità o il successo. Esistere apertamente, senza ridurre se stessi per essere accettati, può essere una forma di libertà.","In quale spazio della tua vita vorresti sentirti più libero di essere visibile?"],
+  ['Il Giudizio',"Risveglio, riconoscimento, scelta",'Il Giudizio_ Tromba della Resurrezione-3.png',"Rileggere il passato non significa condannarsi per ciò che si è stati. Può significare riconoscere quanto si è appreso e decidere a quale possibilità rispondere oggi.","Quale scelta faresti oggi alla luce di ciò che hai imparato?"],
+  ['Il Mondo',"Compimento, integrazione, appartenenza",'Il Mondo_ Trionfo tra le Stelle-4.png',"Compiere un ciclo non significa raggiungere la perfezione. Significa riconoscere il cammino percorso e accogliere le diverse parti di sé in una storia che continua.","Quale conquista puoi finalmente riconoscere senza spostare subito il traguardo?"]
 ];
 /* ========================= */
 
@@ -160,6 +170,8 @@ function mostra(i){
   fronte.appendChild(img);
   nome.textContent = romano(i) + ' · ' + ARCANI[i][0];
   parole.textContent = ARCANI[i][1];
+  document.getElementById("messaggio").textContent = ARCANI[i][3];
+  document.getElementById("domanda").textContent = ARCANI[i][4];
   carta.setAttribute('aria-label', ARCANI[i][0]);
 }
 
